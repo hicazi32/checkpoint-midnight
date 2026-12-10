@@ -37,3 +37,19 @@ It also runs as-is on GitHub Pages (this repository is served at the Pages URL i
 - High score and control mode are saved in the browser's localStorage.
 
 المطور: hasanhicazi · hasanhicazi32@gmail.com
+
+## Render cost notes (Dec 2026)
+
+The frame was fill-bound, not geometry-bound: the whole scene is 379 meshes and
+9,196 triangles. What costs time is pixels per full-screen pass, so the render
+pixel ratio is capped at 1.25 (`Math.min(devicePixelRatio, 1.25)`) rather than 2,
+the single shadow-casting spot light uses a 512x512 map, and antialias is off on
+the WebGL context because the composer renders into a non-multisampled target,
+so the multisampled default framebuffer bought no edge quality.
+
+One trap for anyone raising the resolution later: `UnrealBloomPass` builds its
+mip chain from the size passed to `setSize`, and our resize path passes the CSS
+size, not the drawing buffer. So bloom was never running at devicePixelRatio
+resolution, and its mip chain is deliberately halved on top of that. If you raise
+the pixel ratio for a stronger device, bloom does not need to follow it, and the
+composite and output passes are the ones that scale with the buffer.
