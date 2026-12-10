@@ -7533,16 +7533,37 @@ var CheckpointScene = class {
           }
         }
       });
+      const wheelNodes = [];
+      root.traverse((obj) => {
+        if (obj.name && obj.name.startsWith("Wheel_")) wheelNodes.push(obj);
+      });
+      for (const wn of wheelNodes) {
+        const wb = new THREE3.Box3().setFromObject(wn);
+        const ws = new THREE3.Vector3();
+        wb.getSize(ws);
+        const wr = Math.max(ws.y, ws.z) / 2;
+        if (isFinite(wr) && wr > 0.02) wn.userData.wheelRadius = wr;
+      }
       const box = new THREE3.Box3().setFromObject(root);
       root.position.y -= box.min.y;
       const wrapper = new THREE3.Group();
       wrapper.add(root);
       return wrapper;
     };
-    this.patrolTemplate = prepTemplate(patrol.scene);
-    this.vehicleTemplates.set("sedan", prepTemplate(sedan.scene));
-    this.vehicleTemplates.set("suv", prepTemplate(suv.scene));
-    this.vehicleTemplates.set("pickup", prepTemplate(pickup.scene));
+    const flattenVehicle = (root) => {
+      root.traverse((obj) => {
+        if (!obj.isMesh) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const mm of mats) {
+          if (mm && !mm.transparent) mm.side = THREE3.FrontSide;
+        }
+      });
+      return root;
+    };
+    this.patrolTemplate = flattenVehicle(prepTemplate(patrol.scene));
+    this.vehicleTemplates.set("sedan", flattenVehicle(prepTemplate(sedan.scene)));
+    this.vehicleTemplates.set("suv", flattenVehicle(prepTemplate(suv.scene)));
+    this.vehicleTemplates.set("pickup", flattenVehicle(prepTemplate(pickup.scene)));
     this.mountBoothProps(props.scene);
     this.buildPatrolCar();
   }
@@ -8829,7 +8850,7 @@ var CheckpointScene = class {
     if (this.patrolCar) {
       this.patrolCar.root.position.set(this.patrolX, 0, this.patrolZ);
       this.patrolCar.root.rotation.y = this.patrolYaw;
-      for (const w of this.patrolCar.wheels) w.rotation.x -= this.patrolSpeed * dt * 2.6;
+      for (const w of this.patrolCar.wheels) w.rotation.x -= this.patrolSpeed * dt / (w.userData.wheelRadius || 0.385);
       for (const fw of this.patrolCar.frontWheels) fw.rotation.y = this.patrolSteer * 0.72;
       if (this.patrolCar.steeringWheel) {
         this.patrolCar.steeringWheel.rotation.z = -this.patrolSteer * 2.2;
@@ -9293,7 +9314,7 @@ var CheckpointScene = class {
         const step = Math.min(diff, dt * 4.2);
         q.currentZ -= step;
         q.root.position.z = q.currentZ;
-        for (const w of q.wheels) w.rotation.x -= step * 2.4;
+        for (const w of q.wheels) w.rotation.x -= step / (w.userData.wheelRadius || 0.417);
       }
       q.driverRig.setPose(0, 0, 0, this.idleClock);
     }
@@ -9348,7 +9369,7 @@ var CheckpointScene = class {
       const step = Math.min(dist, this.carSpeed * dt);
       this.carZ -= step;
       car.root.position.set(this.carX, 0, this.carZ);
-      for (const w of car.wheels) w.rotation.x -= step * 2.5;
+      for (const w of car.wheels) w.rotation.x -= step / (w.userData.wheelRadius || 0.4);
       for (const m of car.taillightMaterials) {
         m.emissiveIntensity = dist < 4.5 ? 3.8 : 0.85;
       }
@@ -9402,7 +9423,7 @@ var CheckpointScene = class {
         this.carZ -= this.carSpeed * dt;
         car.root.position.z = this.carZ;
         car.root.position.y = 0;
-        for (const w of car.wheels) w.rotation.x -= this.carSpeed * dt * 2.4;
+        for (const w of car.wheels) w.rotation.x -= this.carSpeed * dt / (w.userData.wheelRadius || 0.417);
       }
       if (this.carZ < -26) {
         this.setBarrierOpen(false);
@@ -9426,7 +9447,7 @@ var CheckpointScene = class {
         car.root.position.z = this.carZ;
         car.root.position.x = this.carX + Math.max(0, (this.carZ - 2.5) * 0.18);
         car.root.position.y = 0;
-        for (const w of car.wheels) w.rotation.x += this.carSpeed * dt * 2.4;
+        for (const w of car.wheels) w.rotation.x += this.carSpeed * dt / (w.userData.wheelRadius || 0.417);
       }
       this.headTurnProgress = Math.max(0, this.headTurnProgress - dt * 2.5);
       car.driverRig.setPose(this.headTurnProgress, this.armProgress, 0, this.idleClock);
