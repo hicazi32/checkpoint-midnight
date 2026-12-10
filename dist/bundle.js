@@ -2431,6 +2431,14 @@ function generateVehicleCase(rng = Math.random) {
 
 // src/audio.ts
 var import_howler = __toESM(require_howler());
+var SFX_SYNTH_ON = (function () {
+  try {
+    var v = new URLSearchParams(window.location.search).get("synth");
+    if (v === "0" || v === "off") return false;
+  } catch (e) {
+  }
+  return window.checkpointSfxSynth !== false;
+})();
 var CheckpointAudio = class {
   unlocked = false;
   muted = false;
@@ -2438,6 +2446,107 @@ var CheckpointAudio = class {
   engineIdle = null;
   enginePlaying = false;
   sfx = /* @__PURE__ */ new Map();
+  synthCtx = null;
+  synthMaster = null;
+  ensureSynth() {
+    if (this.synthCtx) return this.synthCtx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    this.synthCtx = new AC();
+    this.synthMaster = this.synthCtx.createGain();
+    this.synthMaster.gain.value = 0.45;
+    this.synthMaster.connect(this.synthCtx.destination);
+    return this.synthCtx;
+  }
+  // one short oscillator note
+  synthNote(freq, dur, type, gain, slideTo, delay) {
+    const ctx = this.synthCtx;
+    if (!ctx) return;
+    const t0 = ctx.currentTime + (delay || 0);
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + Math.min(0.02, dur * 0.25));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g);
+    g.connect(this.synthMaster);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+  // one short filtered noise burst
+  synthNoise(dur, filterType, freqStart, freqEnd, gain, delay) {
+    const ctx = this.synthCtx;
+    if (!ctx) return;
+    const t0 = ctx.currentTime + (delay || 0);
+    const frames = Math.max(1, Math.floor(ctx.sampleRate * dur));
+    const buffer = ctx.createBuffer(1, frames, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < frames; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const filt = ctx.createBiquadFilter();
+    filt.type = filterType || "bandpass";
+    filt.frequency.setValueAtTime(freqStart, t0);
+    if (freqEnd) filt.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t0 + dur);
+    filt.Q.value = 0.9;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + Math.min(0.03, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(filt);
+    filt.connect(g);
+    g.connect(this.synthMaster);
+    src.start(t0);
+    src.stop(t0 + dur + 0.02);
+  }
+  synthSfx(name) {
+    const ctx = this.ensureSynth();
+    if (!ctx) return;
+    if (ctx.state === "suspended") ctx.resume().catch(function () {});
+    if (window.__checkpointSynthLog) window.__checkpointSynthLog.push(name);
+    switch (name) {
+      case "ui_click":
+        this.synthNote(1750, 0.05, "triangle", 0.18, 900);
+        break;
+      case "approve_chime":
+        this.synthNote(880, 0.28, "sine", 0.16);
+        this.synthNote(1320, 0.34, "sine", 0.11, null, 0.09);
+        break;
+      case "refuse_buzzer":
+        this.synthNote(190, 0.26, "sawtooth", 0.13, 150);
+        this.synthNote(96, 0.26, "square", 0.05, 80);
+        break;
+      case "stamp_thud":
+        this.synthNote(70, 0.16, "sine", 0.3, 42);
+        this.synthNoise(0.12, "lowpass", 900, 240, 0.22);
+        break;
+      case "paper_rustle":
+        this.synthNoise(0.2, "bandpass", 2600, 1800, 0.1);
+        this.synthNoise(0.12, "highpass", 3200, 2600, 0.06, 0.08);
+        break;
+      case "window_roll":
+        this.synthNoise(0.42, "bandpass", 420, 1150, 0.07);
+        this.synthNote(120, 0.4, "sawtooth", 0.035, 165);
+        break;
+      case "barrier_motor":
+        this.synthNote(88, 0.55, "sawtooth", 0.1, 118);
+        this.synthNoise(0.5, "lowpass", 700, 380, 0.06);
+        break;
+      case "car_arrive":
+        this.synthNote(62, 0.7, "sawtooth", 0.09, 104);
+        this.synthNoise(0.6, "lowpass", 520, 260, 0.05, 0.06);
+        break;
+      case "car_leave":
+        this.synthNote(104, 0.8, "sawtooth", 0.085, 58);
+        this.synthNoise(0.7, "lowpass", 480, 220, 0.045, 0.05);
+        break;
+      default:
+        break;
+    }
+  }
   unlock() {
     if (this.unlocked) return;
     this.unlocked = true;
@@ -2463,6 +2572,7 @@ var CheckpointAudio = class {
       ui_click: 0.35
     };
     Object.keys(sfxConfig).forEach((name) => {
+      if (SFX_SYNTH_ON) return;
       this.sfx.set(
         name,
         new import_howler.Howl({
@@ -2517,7 +2627,9 @@ var CheckpointAudio = class {
     const h = this.sfx.get(name);
     if (h) {
       h.play();
+      return;
     }
+    if (SFX_SYNTH_ON) this.synthSfx(name);
   }
 };
 
