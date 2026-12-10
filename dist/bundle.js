@@ -7463,10 +7463,10 @@ var CheckpointScene = class {
     this.canvas = canvas;
     this.renderer = new THREE3.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: false,
       powerPreference: "high-performance"
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     this.renderer.outputColorSpace = THREE3.SRGBColorSpace;
     this.renderer.toneMapping = THREE3.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
@@ -7597,7 +7597,7 @@ var CheckpointScene = class {
     flood1.position.set(-1.6, 5.55, -2.5);
     flood1.target.position.set(-1.4, 0, -2.4);
     flood1.castShadow = true;
-    flood1.shadow.mapSize.set(1024, 1024);
+    flood1.shadow.mapSize.set(512, 512);
     flood1.shadow.bias = -5e-4;
     this.scene.add(flood1, flood1.target);
     const flood2 = new THREE3.SpotLight(16771010, 78, 24, Math.PI * 0.4, 0.68, 1.65);
@@ -9511,7 +9511,7 @@ var CheckpointScene = class {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
     this.composer.setSize(w, h);
-    this.bloomPass.setSize(w, h);
+    this.bloomPass.setSize(Math.max(1, Math.round(w * 0.5)), Math.max(1, Math.round(h * 0.5)));
   }
   render() {
     if (this.disposed) return;
