@@ -7545,9 +7545,18 @@ var CheckpointScene = class {
         if (isFinite(wr) && wr > 0.02) wn.userData.wheelRadius = wr;
       }
       const box = new THREE3.Box3().setFromObject(root);
+      const seatNode = root.getObjectByName("Seat_Driver");
+      let seatHeight = null;
+      if (seatNode) {
+        const sp = new THREE3.Vector3();
+        seatNode.getWorldPosition(sp);
+        const h = sp.y - box.min.y;
+        if (isFinite(h) && h > 0.05 && h < 2) seatHeight = h;
+      }
       root.position.y -= box.min.y;
       const wrapper = new THREE3.Group();
       wrapper.add(root);
+      if (seatHeight !== null) wrapper.userData.seatHeight = seatHeight;
       return wrapper;
     };
     const flattenVehicle = (root) => {
@@ -8600,7 +8609,7 @@ var CheckpointScene = class {
         }
       }
     });
-    const driverRig = buildDriverCharacter(null, SEAT_HEIGHT_BY_KIND.sedan);
+    const driverRig = buildDriverCharacter(null, root.userData.seatHeight || SEAT_HEIGHT_BY_KIND.sedan);
     root.add(driverRig.root);
     const lightbarPoint = new THREE3.PointLight(16721960, 7.5, 11, 1.7);
     lightbarPoint.position.set(0, 1.95, 0.15);
@@ -9030,7 +9039,7 @@ var CheckpointScene = class {
           obj.material = customPaint;
         }
       });
-      const driverRig = buildDriverCharacter(null, SEAT_HEIGHT_BY_KIND[kind]);
+      const driverRig = buildDriverCharacter(null, root.userData.seatHeight || SEAT_HEIGHT_BY_KIND[kind]);
       root.add(driverRig.root);
       const hl = new THREE3.PointLight(16772808, 4.5, 9, 1.8);
       hl.position.set(0, 0.78, -2.5);
@@ -9104,7 +9113,7 @@ var CheckpointScene = class {
         }
       }
     });
-    const driverRig = buildDriverCharacter(vCase, SEAT_HEIGHT_BY_KIND[vCase.vehicleKind]);
+    const driverRig = buildDriverCharacter(vCase, root.userData.seatHeight || SEAT_HEIGHT_BY_KIND[vCase.vehicleKind]);
     root.add(driverRig.root);
     const passportGroup = new THREE3.Group();
     passportGroup.name = "PassportBooklet";
