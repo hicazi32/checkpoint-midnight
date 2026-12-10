@@ -8585,7 +8585,7 @@ var CheckpointScene = class {
         if (mesh.name === "Lightbar_L") {
           const mat = mesh.material.clone();
           mat.emissive = new THREE3.Color(16719904);
-          mat.emissiveIntensity = 2.8;
+          mat.emissiveIntensity = 1.1;
           mesh.material = mat;
           lightbarL = mat;
         } else if (mesh.name === "Lightbar_R") {
@@ -9263,8 +9263,8 @@ var CheckpointScene = class {
     if (this.patrolCar && this.patrolCar.lightbarL && this.patrolCar.lightbarR) {
       const flash = Math.floor(this.idleClock * 5.2) % 2 === 0;
       const pulse = 0.65 + 0.35 * Math.sin(this.idleClock * 26);
-      this.patrolCar.lightbarL.emissiveIntensity = flash ? 3.2 * pulse : 0.15;
-      this.patrolCar.lightbarR.emissiveIntensity = flash ? 0.15 : 3.2 * pulse;
+      this.patrolCar.lightbarL.emissiveIntensity = flash ? 1.1 * pulse : 0.15;
+      this.patrolCar.lightbarR.emissiveIntensity = flash ? 0.15 : 1.1 * pulse;
       this.patrolCar.lightbarPoint.color.setHex(flash ? 16721960 : 2916095);
       this.patrolCar.lightbarPoint.intensity = 6.5 * pulse;
     }
