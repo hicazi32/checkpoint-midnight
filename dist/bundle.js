@@ -8520,7 +8520,7 @@ var CheckpointScene = class {
     this.guardArms.root.visible = false;
     this.patrolX = HOME_BAY_X;
     this.patrolZ = HOME_BAY_Z;
-    this.patrolYaw = -0.32;
+    this.patrolYaw = 0.32;
     this.patrolSpeed = 0;
     this.patrolSteer = 0;
     if (this.patrolCar) {
@@ -8733,7 +8733,7 @@ var CheckpointScene = class {
     const dx = this.patrolX - targetX;
     const dz = this.patrolZ - targetZ;
     const distanceM = Math.max(0, Math.round(Math.hypot(dx, dz) * 10) / 10);
-    const inStopZone = Math.abs(dx) <= 2.35 && Math.abs(dz) <= 3.6;
+    const inStopZone = Math.abs(dx) <= 3.6 && Math.abs(dz) <= 5;
     const activeMat = mode === "morning_drive" ? this.boothBayMat : this.homeBayMat;
     activeMat.color.setHex(inStopZone ? 3721587 : 15116364);
     activeMat.opacity = inStopZone ? 0.85 : 0.4 + 0.25 * Math.sin(this.idleClock * 5);
@@ -10637,6 +10637,9 @@ var CheckpointGame = class {
       this.state.drive.carZ = Number(res.carZ.toFixed(2));
       this.audio.setDriveEngine(res.speedKmh, inp.gas);
       this.ui.updateDrivingTelemetry(this.state);
+      if (res.carZ <= 0.95 && inp.gas) {
+        this.ui.showBanner("\u0627\u0644\u062d\u062f \u0627\u0644\u0623\u0645\u0627\u0645\u064a \u2014 \u0631\u062c\u0651\u0639 \u0644\u0644\u062e\u0644\u0641 (S) \u0644\u0644\u0648\u0635\u0648\u0644 \u0625\u0644\u0649 \u0627\u0644\u0645\u0648\u0642\u0641", "neutral");
+      }
       if (res.arrivedAtTarget) {
         this.resetTouchDrive();
         this.audio.setEngineIdle(false);
@@ -10735,6 +10738,9 @@ var CheckpointGame = class {
       this.state.drive.carZ = Number(res.carZ.toFixed(2));
       this.audio.setDriveEngine(res.speedKmh, inp.gas);
       this.ui.updateDrivingTelemetry(this.state);
+      if (res.carZ >= 106.05 && inp.gas) {
+        this.ui.showBanner("\u0627\u0644\u062d\u062f \u0627\u0644\u0623\u0645\u0627\u0645\u064a \u2014 \u0631\u062c\u0651\u0639 \u0644\u0644\u062e\u0644\u0641 (S) \u0644\u0644\u0648\u0635\u0648\u0644 \u0625\u0644\u0649 \u0627\u0644\u0645\u0648\u0642\u0641", "neutral");
+      }
       if (res.arrivedAtTarget) {
         this.resetTouchDrive();
         this.finishDayAtHome();
