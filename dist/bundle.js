@@ -7564,7 +7564,7 @@ var CheckpointScene = class {
         if (!obj.isMesh) return;
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const mm of mats) {
-          if (mm && !mm.transparent) mm.side = THREE3.FrontSide;
+          if (mm) mm.side = THREE3.FrontSide;
         }
       });
       return root;
